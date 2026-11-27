@@ -47,6 +47,16 @@ export type MessageFieldKey<E extends EntityKey> = E extends keyof MessageFields
 
 export const REQUIRED_MESSAGES: { [E in EntityKey]?: Partial<Record<MessageFieldKey<E>, string>> } = {
   // <custom:messages>
+  personen: { vorname: "Bitte den Vornamen eingeben.", nachname: "Bitte den Nachnamen eingeben.", personentyp: "Bitte den Personentyp wählen." },
+  qualifikationen: { person: "Bitte eine Person auswählen.", bezeichnung: "Bitte die Qualifikation eingeben." },
+  betreute_personen: { vorname: "Bitte den Vornamen eingeben.", nachname: "Bitte den Nachnamen eingeben." },
+  pflegeplan: { betreute_person: "Bitte eine betreute Person auswählen.", massnahme: "Bitte die Maßnahme eingeben." },
+  zuordnungen: { betreute_person: "Bitte eine betreute Person auswählen.", betreuungsperson: "Bitte eine Betreuungsperson auswählen.", art: "Bitte Hauptbetreuung oder Vertretung wählen.", gueltig_ab: "Bitte den Beginn der Zuordnung wählen." },
+  besuche: { betreute_person: "Bitte eine betreute Person auswählen.", betreuungsperson: "Bitte eine Betreuungsperson auswählen." },
+  durchfuehrung_der_massnahmen: { besuch: "Bitte einen Besuch auswählen.", massnahme: "Bitte eine Maßnahme auswählen.", status: "Bitte erledigt oder nicht durchgeführt wählen." },
+  protokoll: { ereignisart: "Bitte die Ereignisart wählen.", person: "Bitte die ausführende Person auswählen." },
+  dokumentationen: { besuch: "Bitte einen Besuch auswählen.", art: "Bitte die Art der Dokumentation wählen.", text: "Bitte die Dokumentation diktieren oder tippen." },
+  aufgaben: { betreute_person: "Bitte eine betreute Person auswählen.", aufgabenart: "Bitte die Aufgabenart wählen.", titel: "Bitte einen Titel eingeben.", status: "Bitte einen Status wählen." },
   // </custom:messages>
 };
 

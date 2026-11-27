@@ -20,6 +20,7 @@
 import type { ComponentType } from 'react';
 
 // <custom:intent-imports>
+import { IconStethoscope, IconMicrophone, IconNotes, IconSparkles, IconUserPlus, IconChecklist } from '@tabler/icons-react';
 // </custom:intent-imports>
 
 export interface IntentLink {
@@ -42,6 +43,12 @@ export interface IntentLink {
 
 export const INTENTS: IntentLink[] = [
   // <custom:intents>
+  { path: '/intents/besuch-durchfuehren', label: { de: 'Besuch durchführen', en: 'Carry out visit' }, icon: IconStethoscope, description: 'Betreute Person wählen, Besuch beginnen und Maßnahmen abhaken' },
+  { path: '/intents/dokumentation-erfassen', label: { de: 'Dokumentation erfassen', en: 'Write documentation' }, icon: IconMicrophone, description: 'Dokumentation diktieren oder tippen, prüfen und unveränderlich speichern' },
+  { path: '/intents/dokumentation-ergaenzen', label: { de: 'Dokumentation ergänzen', en: 'Add to documentation' }, icon: IconNotes, description: 'Gespeicherte Dokumentation nur durch eine Ergänzung korrigieren' },
+  { path: '/intents/vorschlaege-pruefen', label: { de: 'KI-Vorschläge prüfen', en: 'Review AI suggestions' }, icon: IconSparkles, description: 'KI-Vorschläge mit Textstelle aktivieren, ändern oder verwerfen' },
+  { path: '/intents/betreuung-zuordnen', label: { de: 'Betreuung zuordnen', en: 'Assign care' }, icon: IconUserPlus, description: 'Hauptbetreuung oder Vertretung mit gültiger Qualifikation zuordnen' },
+  { path: '/intents/aufgabe-bearbeiten', label: { de: 'Aufgabe zuordnen oder erledigen', en: 'Assign or complete task' }, icon: IconChecklist, description: 'Aktivierte Aufgabe zuordnen, auf wartet auf Arzt setzen oder erledigen' },
   // </custom:intents>
 ];
 
@@ -52,7 +59,7 @@ export const INTENTS: IntentLink[] = [
  * purpose — a scaffold update resets it to false (self-healing if Phase 2
  * never ran).
  */
-export const INTENTS_PENDING = true;
+export const INTENTS_PENDING = false;
 
 /**
  * When the Phase-1 bundle was deployed (ISO, set by the service together with
