@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "Personen": {
+      "placeholders_set": 7,
+      "defaults_keys": [
+        "aktiv"
+      ],
+      "computed_keys": [],
+      "reason": "Personen sind reine Stammdaten ohne numerische Felder, daher keine Formeln."
+    },
+    "Qualifikationen": {
+      "placeholders_set": 4,
+      "defaults_keys": [
+        "ausgestellt_am"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da Qualifikationen reine Stammdaten ohne numerische Felder sind und das Datumspaar keine Dauer ergibt, die sinnvoll gespeichert würde."
+    },
+    "Betreute Personen": {
+      "placeholders_set": 15,
+      "defaults_keys": [
+        "betreuung_von"
+      ],
+      "computed_keys": [
+        "_betreuung_dauer_tage"
+      ],
+      "reason": "Betreuung von/bis bilden ein Datumspaar, daher eine Dauer in Tagen als virtuelles Feld; keine Preisfelder vorhanden."
+    },
+    "Pflegeplan": {
+      "placeholders_set": 8,
+      "defaults_keys": [
+        "gueltig_von"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formel, da der Plan keine numerischen Felder oder Preise enthält und eine Gültigkeitsdauer hier keinen Mehrwert bringt."
+    },
+    "Zuordnungen": {
+      "placeholders_set": 6,
+      "defaults_keys": [
+        "gueltig_ab",
+        "art"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da die Zuordnung nur Stammdaten mit Gültigkeitszeitraum ohne Zahlenfelder oder Dauerfeld enthält."
+    },
+    "Besuche": {
+      "placeholders_set": 4,
+      "defaults_keys": [
+        "beginn"
+      ],
+      "computed_keys": [
+        "_besuch_dauer_stunden"
+      ],
+      "reason": "Beginn und Ende bilden ein Datumspaar, daher wird die Besuchsdauer in Stunden als virtuelles Feld berechnet; ein Preis über applookup ist nicht vorhanden, daher keine Gesamtsumme."
+    },
+    "Durchführung der Maßnahmen": {
+      "placeholders_set": 4,
+      "defaults_keys": [
+        "zeitpunkt",
+        "status"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da die Daten keine numerischen Felder oder Datumspaare enthalten."
+    },
+    "Protokoll": {
+      "placeholders_set": 4,
+      "defaults_keys": [],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da das Protokoll nur Auswahlfelder und Text ohne numerische Werte oder Datumspaare enthält."
+    },
+    "Dokumentationen": {
+      "placeholders_set": 3,
+      "defaults_keys": [
+        "art"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da das Formular nur Text, Auswahlfelder und Verknüpfungen ohne numerische Berechnungskette enthält."
+    },
+    "Aufgaben": {
+      "placeholders_set": 9,
+      "defaults_keys": [
+        "status",
+        "faellig_bei"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da das Formular keine numerischen Felder oder Datumspaare enthält."
+    }
+  }
+}

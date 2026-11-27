@@ -1,0 +1,86 @@
+{
+  "PersonenDialog.tsx": {
+    "strasse": "z. B. Lindenallee",
+    "hausnummer": "z. B. 12a",
+    "plz": "z. B. 50667",
+    "ort": "z. B. Köln",
+    "email": "z. B. name@beispiel.de",
+    "vorname": "z. B. Anna",
+    "nachname": "z. B. Müller"
+  },
+  "QualifikationenDialog.tsx": {
+    "person": "Welche Person?",
+    "bezeichnung": "z. B. Pflegefachkraft",
+    "ausgestellt_am": "Wann wurde sie ausgestellt?",
+    "gueltig_bis": "Bis wann ist sie gültig?"
+  },
+  "BetreutePersonenDialog.tsx": {
+    "vorname": "z. B. Maria",
+    "nachname": "z. B. Schneider",
+    "geburtsdatum": "Wann wurde die Person geboren?",
+    "strasse": "z. B. Lindenallee",
+    "hausnummer": "z. B. 12a",
+    "plz": "z. B. 50667",
+    "ort": "z. B. Köln",
+    "betreuung_von": "Wann beginnt die Betreuung?",
+    "betreuung_bis": "Wann endet die Betreuung?",
+    "diagnosen": "Eine Diagnose pro Zeile",
+    "allergien": "Eine Allergie pro Zeile",
+    "zugangshinweise": "z. B. Schlüssel beim Nachbarn",
+    "ansprechperson": "Welche Person ist Ansprechperson?",
+    "ersatz_ansprechperson": "Wer vertritt im Notfall?",
+    "letzter_besuch": "Wann war der letzte Besuch?"
+  },
+  "PflegeplanDialog.tsx": {
+    "betreute_person": "Welche Person wird betreut?",
+    "massnahme": "z. B. Medikamentengabe",
+    "beschreibung": "Was ist genau zu tun?",
+    "erforderliche_qualifikation": "z. B. Pflegefachkraft",
+    "haeufigkeit": "z. B. Täglich, Wöchentlich",
+    "uhrzeit": "z. B. 08:00 Uhr",
+    "gueltig_von": "Wann beginnt der Plan?",
+    "gueltig_bis": "Wann endet der Plan?"
+  },
+  "ZuordnungenDialog.tsx": {
+    "betreute_person": "Welche Person wird betreut?",
+    "betreuungsperson": "Wer übernimmt die Betreuung?",
+    "gueltig_ab": "Ab wann gilt die Zuordnung?",
+    "gueltig_bis": "Bis wann gilt sie?",
+    "beauftragt_von": "Wer hat beauftragt?",
+    "hinweis": "Besonderheiten zur Zuordnung"
+  },
+  "BesucheDialog.tsx": {
+    "betreute_person": "Welche Person wird besucht?",
+    "betreuungsperson": "Wer macht den Besuch?",
+    "beginn": "Wann beginnt der Besuch?",
+    "ende": "Wann endet der Besuch?"
+  },
+  "DurchfuehrungDerMassnahmenDialog.tsx": {
+    "besuch": "Welcher Besuch?",
+    "massnahme": "Welche Maßnahme?",
+    "grund": "z. B. Patient lehnte ab",
+    "zeitpunkt": "Wann wurde sie durchgeführt?"
+  },
+  "ProtokollDialog.tsx": {
+    "ereignisart": "z. B. Besuch, Aufgabe",
+    "person": "Wer war es?",
+    "betreute_person": "Wer ist betroffen?",
+    "beschreibung": "Was ist passiert?"
+  },
+  "DokumentationenDialog.tsx": {
+    "besuch": "Welcher Besuch?",
+    "text": "Was wurde beim Besuch beobachtet?",
+    "bezug_dokumentation": "Welche Dokumentation wird ergänzt?"
+  },
+  "AufgabenDialog.tsx": {
+    "betreute_person": "Welche Person wird betreut?",
+    "aufgabenart": "z. B. Etwas besorgen",
+    "titel": "z. B. Rezept abholen",
+    "beschreibung": "Was ist zu tun?",
+    "textstelle": "Passende Stelle aus dem Text",
+    "status": "z. B. Vorgeschlagen, Erledigt",
+    "zustaendig": "Wer kümmert sich?",
+    "faellig_am": "Bis wann ist es fällig?",
+    "dokumentation": "Welche Dokumentation?"
+  }
+}

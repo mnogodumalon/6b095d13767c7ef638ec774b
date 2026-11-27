@@ -1,0 +1,411 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Gebaut wird eine Anwendung für einen ambulanten Pflegedienst, die Betreuungspersonen unterwegs mit dem Handy fast von selbst bedienen. Die Betreuungsperson sieht ihre betreuten Personen (nur die, für die sie gerade zuständig ist), startet per Tipp den Besuch, sieht oben Allergien, Hinweise und die Ansprechperson und darunter die Aufgaben für heute. Jede Maßnahme wird als erledigt oder als nicht durchgeführt mit kurzem Grund markiert. Danach schreibt oder diktiert sie die Dokumentation, die nach dem Speichern unveränderlich ist und nur ergänzt werden kann. Eine KI macht daraus Aufgabenvorschläge mit Textstelle als Beleg, die die Betreuungsperson aktiviert, ändert oder verwirft. Zuordnungen mit Hauptbetreuung und Vertretung, ein lückenloses Protokoll mit Systemzeitstempeln und die Stammdaten (Personen, Qualifikationen, betreute Personen, Pflegeplan) pflegt das Büro.",
+    "outside_users": [],
+    "roles": [
+      "Betreuungsperson",
+      "Pflegedienstleitung",
+      "Verwaltung"
+    ],
+    "main_tasks": [
+      "Besuch bei einer betreuten Person beginnen und Maßnahmen abhaken",
+      "Dokumentation diktieren oder tippen und ergänzen",
+      "KI-Vorschläge zu Aufgaben prüfen und aktivieren, ändern oder verwerfen",
+      "Betreuung zuordnen mit Hauptbetreuung und Vertretung nach gültiger Qualifikation",
+      "Stammdaten und Pflegeplan pflegen",
+      "Protokoll und Überblick behalten"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Betreuungsperson",
+        "role": "standard",
+        "apps": [
+          "betreute_personen",
+          "pflegeplan",
+          "besuche",
+          "durchfuehrung_der_massnahmen",
+          "dokumentationen",
+          "aufgaben"
+        ]
+      },
+      {
+        "persona": "Pflegedienstleitung",
+        "role": "datenverarbeitung",
+        "apps": [
+          "personen",
+          "qualifikationen",
+          "betreute_personen",
+          "pflegeplan",
+          "zuordnungen",
+          "besuche",
+          "durchfuehrung_der_massnahmen",
+          "protokoll",
+          "dokumentationen",
+          "aufgaben"
+        ]
+      },
+      {
+        "persona": "Verwaltung",
+        "role": "datenverarbeitung",
+        "apps": [
+          "personen",
+          "qualifikationen",
+          "betreute_personen",
+          "pflegeplan"
+        ]
+      }
+    ],
+    "wish_kind": "spec",
+    "wish_signals": [
+      "long"
+    ]
+  },
+  "flows": [
+    {
+      "slug": "besuch-durchfuehren",
+      "label": {
+        "de": "Besuch durchführen",
+        "en": "Carry out visit"
+      },
+      "description": "Die Betreuungsperson wählt eine ihrer betreuten Personen, beginnt den Besuch und hakt jede Maßnahme als erledigt oder nicht durchgeführt mit kurzem Grund ab.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "besuche",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "betreute_person": "picked",
+            "betreuungsperson": "picked",
+            "beginn": "derived:now",
+            "auswahlart": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "durchfuehrung_der_massnahmen",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "besuch": "picked",
+            "massnahme": "picked",
+            "status": "user",
+            "grund": "user",
+            "zeitpunkt": "derived:now"
+          },
+          "multiple": true,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "besuche",
+          "op": "update",
+          "when": "optional",
+          "fields": {
+            "ende": "derived:now"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `besuch-durchfuehren` — Besuch durchführen\nDie Betreuungsperson wählt eine ihrer betreuten Personen, beginnt den Besuch und hakt jede Maßnahme als erledigt oder nicht durchgeführt mit kurzem Grund ab.\n\n## Your hook — import it, never rebuild what it owns\n`import { useBesuchDurchfuehrenFlow } from '@/lib/journey/flows/BesuchDurchfuehren';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: betreute_person, betreuungsperson, besuch, massnahme), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `besuche`: `{...flow.picks.besuche.select} {...flow.pick('besuche')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Betreute Person aus der eigenen Liste wählen (nächste zuerst, sonst Liste mit Suche)\n2. Besuch beginnen\n3. Allergien, Hinweise und Ansprechperson ansehen\n4. Mehrere Maßnahmen als erledigt oder nicht durchgeführt mit Grund markieren\n5. Besuch beenden\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `besuche`:\n    - `betreute_person`: from the record the user picks in this flow\n    - `betreuungsperson`: from the record the user picks in this flow\n    - `beginn`: derived: now() — set it in the plan step, never ask\n    - `auswahlart`: the user enters it (bind it through the layer: form.field/…)\n- creates `durchfuehrung_der_massnahmen` — SEVERAL per run: `flow.lists.durchfuehrung_der_massnahmen` holds the entries (add/remove/edit), render the editor's fields inside `<ListEntries list={flow.lists.durchfuehrung_der_massnahmen}>` on their own step; the plan creates one record per entry:\n    - `besuch`: from the record the user picks in this flow\n    - `massnahme`: from the record the user picks in this flow\n    - `status`: the user enters it (bind it through the layer: form.field/…)\n    - `grund`: the user enters it (bind it through the layer: form.field/…)\n    - `zeitpunkt`: derived: now() — set it in the plan step, never ask\n- updates `besuche` (only when the flow needs it):\n    - `ende`: derived: now() — set it in the plan step, never ask\n\n## Reads\n- `betreute_personen` columns vorname, nachname, letzter_besuch, allergien, zugangshinweise, ansprechperson\n- `pflegeplan` columns massnahme, beschreibung, uhrzeit, haeufigkeit\n\n## Checks BEFORE the write (block the submit with the message when they fail)\n- custom (field=`besuche.betreute_person`, rule=`Die Betreuungsperson hat für die betreute Person zum Zeitpunkt des Besuchs eine gültige Zuordnung (Hauptbetreuung oder Vertretung)`) — message: „Für diese betreute Person bist du gerade nicht zuständig.“\n\n## Narrow these picks (the plan has no filter for them — J-3)\n- `betreute_person` picks `betreute_personen`, but it belongs to personen, which this flow picks too: pass `where: { betreute_person: r => … }` to the hook so the step offers only the records that belong here (the open ones, the ones of the picked parent) — never every record of every state\n- `besuch` picks `besuche`, but it belongs to betreute_personen, personen, which this flow picks too: pass `where: { besuch: r => … }` to the hook so the step offers only the records that belong here (the open ones, the ones of the picked parent) — never every record of every state\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Besuch beenden“ sets ; „Speichern und Dokumentation starten“ sets \n- shows: `besuche.beginn`, `durchfuehrung_der_massnahmen.status`\n- next flows to offer: `dokumentation-erfassen`\n\n## Never write these — another flow or a tool owns them\n- `dokumentationen.besuch` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.art` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.text` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.eingabeart` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.diktat_geprueft` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.bezug_dokumentation` (owner: intent `dokumentation-ergaenzen`)\n- `aufgaben.status` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.titel` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.beschreibung` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.zustaendig` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_bei` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_am` (owner: intent `vorschlaege-pruefen`)\n- `zuordnungen.betreute_person` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.betreuungsperson` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.art` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_ab` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_bis` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.beauftragt_von` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.hinweis` (owner: intent `betreuung-zuordnen`)\n- `aufgaben.betreute_person` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.aufgabenart` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.textstelle` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.dokumentation` (owner: tool `dokumentation-analysieren`)\n- `dokumentationen.analyse_status` (owner: tool `dokumentation-analysieren`)\n- `betreute_personen.letzter_besuch` (owner: tool `letzten-besuch-setzen`)\n- `protokoll.ereignisart` (owner: tool `protokoll-besuch`)\n- `protokoll.person` (owner: tool `protokoll-besuch`)\n- `protokoll.betreute_person` (owner: tool `protokoll-besuch`)\n- `protokoll.beschreibung` (owner: tool `protokoll-besuch`)\n"
+    },
+    {
+      "slug": "dokumentation-erfassen",
+      "label": {
+        "de": "Dokumentation erfassen",
+        "en": "Write documentation"
+      },
+      "description": "Nach dem Besuch diktiert oder tippt die Betreuungsperson die Dokumentation, prüft das Diktat vor dem Speichern; danach ist sie unveränderlich.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "dokumentationen",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "besuch": "picked",
+            "art": "fixed:erstfassung",
+            "text": "user",
+            "eingabeart": "user",
+            "diktat_geprueft": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `dokumentation-erfassen` — Dokumentation erfassen\nNach dem Besuch diktiert oder tippt die Betreuungsperson die Dokumentation, prüft das Diktat vor dem Speichern; danach ist sie unveränderlich.\n\n## Your hook — import it, never rebuild what it owns\n`import { useDokumentationErfassenFlow } from '@/lib/journey/flows/DokumentationErfassen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: besuch), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Besuch wählen\n2. Text diktieren oder tippen\n3. Diktat noch einmal prüfen und freigeben\n4. Fotos und Dateien anhängen\n5. Speichern\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `dokumentationen`:\n    - `besuch`: from the record the user picks in this flow\n    - `art`: fixed value `erstfassung` — set it in the plan step's values, never ask\n    - `text`: the user enters it (bind it through the layer: form.field/…)\n    - `eingabeart`: the user enters it (bind it through the layer: form.field/…)\n    - `diktat_geprueft`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `besuche` columns betreute_person, beginn, ende\n\n## Success page\n- shows: `dokumentationen.text`\n- next flows to offer: `vorschlaege-pruefen`\n\n## Never write these — another flow or a tool owns them\n- `besuche.betreute_person` (owner: intent `besuch-durchfuehren`)\n- `besuche.betreuungsperson` (owner: intent `besuch-durchfuehren`)\n- `besuche.beginn` (owner: intent `besuch-durchfuehren`)\n- `besuche.auswahlart` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.besuch` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.massnahme` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.status` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.grund` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.zeitpunkt` (owner: intent `besuch-durchfuehren`)\n- `besuche.ende` (owner: intent `besuch-durchfuehren`)\n- `dokumentationen.bezug_dokumentation` (owner: intent `dokumentation-ergaenzen`)\n- `aufgaben.status` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.titel` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.beschreibung` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.zustaendig` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_bei` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_am` (owner: intent `vorschlaege-pruefen`)\n- `zuordnungen.betreute_person` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.betreuungsperson` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.art` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_ab` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_bis` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.beauftragt_von` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.hinweis` (owner: intent `betreuung-zuordnen`)\n- `aufgaben.betreute_person` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.aufgabenart` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.textstelle` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.dokumentation` (owner: tool `dokumentation-analysieren`)\n- `dokumentationen.analyse_status` (owner: tool `dokumentation-analysieren`)\n- `betreute_personen.letzter_besuch` (owner: tool `letzten-besuch-setzen`)\n- `protokoll.ereignisart` (owner: tool `protokoll-besuch`)\n- `protokoll.person` (owner: tool `protokoll-besuch`)\n- `protokoll.betreute_person` (owner: tool `protokoll-besuch`)\n- `protokoll.beschreibung` (owner: tool `protokoll-besuch`)\n"
+    },
+    {
+      "slug": "dokumentation-ergaenzen",
+      "label": {
+        "de": "Dokumentation ergänzen",
+        "en": "Add to documentation"
+      },
+      "description": "Korrekturen sind nur als Ergänzung zu einer gespeicherten Dokumentation möglich.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "dokumentationen",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "besuch": "user:from_pick:dokumentationen.besuch",
+            "bezug_dokumentation": "picked",
+            "art": "fixed:ergaenzung",
+            "text": "user",
+            "eingabeart": "user",
+            "diktat_geprueft": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `dokumentation-ergaenzen` — Dokumentation ergänzen\nKorrekturen sind nur als Ergänzung zu einer gespeicherten Dokumentation möglich.\n\n## Your hook — import it, never rebuild what it owns\n`import { useDokumentationErgaenzenFlow } from '@/lib/journey/flows/DokumentationErgaenzen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: bezug_dokumentation), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Gespeicherte Dokumentation wählen\n2. Ergänzenden Text diktieren oder tippen\n3. Speichern\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `dokumentationen`:\n    - `besuch`: prefilled from the picked record's `dokumentationen.besuch` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `bezug_dokumentation`: from the record the user picks in this flow\n    - `art`: fixed value `ergaenzung` — set it in the plan step's values, never ask\n    - `text`: the user enters it (bind it through the layer: form.field/…)\n    - `eingabeart`: the user enters it (bind it through the layer: form.field/…)\n    - `diktat_geprueft`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `dokumentationen` columns besuch, art, text\n\n## Success page\n- shows: `dokumentationen.text`\n\n## Never write these — another flow or a tool owns them\n- `besuche.betreute_person` (owner: intent `besuch-durchfuehren`)\n- `besuche.betreuungsperson` (owner: intent `besuch-durchfuehren`)\n- `besuche.beginn` (owner: intent `besuch-durchfuehren`)\n- `besuche.auswahlart` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.besuch` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.massnahme` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.status` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.grund` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.zeitpunkt` (owner: intent `besuch-durchfuehren`)\n- `besuche.ende` (owner: intent `besuch-durchfuehren`)\n- `aufgaben.status` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.titel` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.beschreibung` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.zustaendig` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_bei` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_am` (owner: intent `vorschlaege-pruefen`)\n- `zuordnungen.betreute_person` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.betreuungsperson` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.art` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_ab` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_bis` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.beauftragt_von` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.hinweis` (owner: intent `betreuung-zuordnen`)\n- `aufgaben.betreute_person` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.aufgabenart` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.textstelle` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.dokumentation` (owner: tool `dokumentation-analysieren`)\n- `dokumentationen.analyse_status` (owner: tool `dokumentation-analysieren`)\n- `betreute_personen.letzter_besuch` (owner: tool `letzten-besuch-setzen`)\n- `protokoll.ereignisart` (owner: tool `protokoll-besuch`)\n- `protokoll.person` (owner: tool `protokoll-besuch`)\n- `protokoll.betreute_person` (owner: tool `protokoll-besuch`)\n- `protokoll.beschreibung` (owner: tool `protokoll-besuch`)\n"
+    },
+    {
+      "slug": "vorschlaege-pruefen",
+      "label": {
+        "de": "KI-Vorschläge prüfen",
+        "en": "Review AI suggestions"
+      },
+      "description": "Die Betreuungsperson prüft jeden Vorschlag der KI mit Textstelle und aktiviert, ändert oder verwirft ihn; aktivierte Aufgaben liegen bei ihr und sind für den nächsten Besuch fällig.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "aufgaben",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "user",
+            "titel": "user",
+            "beschreibung": "user",
+            "zustaendig": "picked",
+            "faellig_bei": "user",
+            "faellig_am": "user"
+          },
+          "multiple": true,
+          "needs": {},
+          "defaults": [
+            {
+              "when_field": "status",
+              "when_value": "aktiviert",
+              "field": "faellig_bei",
+              "value": "naechster_besuch"
+            }
+          ]
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `vorschlaege-pruefen` — KI-Vorschläge prüfen\nDie Betreuungsperson prüft jeden Vorschlag der KI mit Textstelle und aktiviert, ändert oder verwirft ihn; aktivierte Aufgaben liegen bei ihr und sind für den nächsten Besuch fällig.\n\n## Your hook — import it, never rebuild what it owns\n`import { useVorschlaegePruefenFlow } from '@/lib/journey/flows/VorschlaegePruefen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: zustaendig), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `aufgaben`: `{...flow.picks.aufgaben.select} {...flow.pick('aufgaben')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Vorgeschlagene Aufgaben mit Textstelle ansehen\n2. Je Vorschlag aktivieren, ändern oder verwerfen\n3. Optional jemand anderem zuordnen oder auf wartet auf Arzt setzen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `aufgaben`:\n    - `status`: the user enters it (bind it through the layer: form.field/…)\n    - `titel`: the user enters it (bind it through the layer: form.field/…)\n    - `beschreibung`: the user enters it (bind it through the layer: form.field/…)\n    - `zustaendig`: from the record the user picks in this flow\n    - `faellig_bei`: the user enters it (bind it through the layer: form.field/…)\n    - `faellig_am`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `aufgaben` columns titel, aufgabenart, beschreibung, textstelle, betreute_person\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Aktivieren“ sets status=aktiviert; „Verwerfen“ sets status=verworfen\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Entscheidung zurücknehmen“ sets status=vorgeschlagen\n- shows: `aufgaben.status`\n\n## Never write these — another flow or a tool owns them\n- `besuche.betreute_person` (owner: intent `besuch-durchfuehren`)\n- `besuche.betreuungsperson` (owner: intent `besuch-durchfuehren`)\n- `besuche.beginn` (owner: intent `besuch-durchfuehren`)\n- `besuche.auswahlart` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.besuch` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.massnahme` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.status` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.grund` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.zeitpunkt` (owner: intent `besuch-durchfuehren`)\n- `besuche.ende` (owner: intent `besuch-durchfuehren`)\n- `dokumentationen.besuch` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.art` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.text` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.eingabeart` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.diktat_geprueft` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.bezug_dokumentation` (owner: intent `dokumentation-ergaenzen`)\n- `zuordnungen.betreute_person` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.betreuungsperson` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.art` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_ab` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_bis` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.beauftragt_von` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.hinweis` (owner: intent `betreuung-zuordnen`)\n- `aufgaben.betreute_person` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.aufgabenart` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.textstelle` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.dokumentation` (owner: tool `dokumentation-analysieren`)\n- `dokumentationen.analyse_status` (owner: tool `dokumentation-analysieren`)\n- `betreute_personen.letzter_besuch` (owner: tool `letzten-besuch-setzen`)\n- `protokoll.ereignisart` (owner: tool `protokoll-besuch`)\n- `protokoll.person` (owner: tool `protokoll-besuch`)\n- `protokoll.betreute_person` (owner: tool `protokoll-besuch`)\n- `protokoll.beschreibung` (owner: tool `protokoll-besuch`)\n"
+    },
+    {
+      "slug": "betreuung-zuordnen",
+      "label": {
+        "de": "Betreuung zuordnen",
+        "en": "Assign care"
+      },
+      "description": "Die Pflegedienstleitung ordnet einer betreuten Person eine Hauptbetreuung oder Vertretung zu; nur Personen mit gültiger Qualifikation sind zulässig, je Zeitpunkt genau eine Hauptbetreuung.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "zuordnungen",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "betreute_person": "picked",
+            "betreuungsperson": "picked",
+            "art": "user",
+            "gueltig_ab": "user",
+            "gueltig_bis": "user",
+            "beauftragt_von": "picked",
+            "hinweis": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `betreuung-zuordnen` — Betreuung zuordnen\nDie Pflegedienstleitung ordnet einer betreuten Person eine Hauptbetreuung oder Vertretung zu; nur Personen mit gültiger Qualifikation sind zulässig, je Zeitpunkt genau eine Hauptbetreuung.\n\n## Your hook — import it, never rebuild what it owns\n`import { useBetreuungZuordnenFlow } from '@/lib/journey/flows/BetreuungZuordnen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: betreute_person, betreuungsperson, beauftragt_von), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Betreute Person wählen\n2. Betreuungsperson mit gültiger Qualifikation wählen\n3. Art, Gültigkeit und Hinweis festlegen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `zuordnungen`:\n    - `betreute_person`: from the record the user picks in this flow\n    - `betreuungsperson`: from the record the user picks in this flow\n    - `art`: the user enters it (bind it through the layer: form.field/…)\n    - `gueltig_ab`: the user enters it (bind it through the layer: form.field/…)\n    - `gueltig_bis`: the user enters it (bind it through the layer: form.field/…)\n    - `beauftragt_von`: from the record the user picks in this flow\n    - `hinweis`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `personen` columns vorname, nachname, systemrolle\n- `qualifikationen` columns person, bezeichnung, gueltig_bis\n\n## Checks BEFORE the write (block the submit with the message when they fail)\n- custom (field=`zuordnungen.betreuungsperson`, rule=`Die Person hat eine gültige Qualifikation (Gültig bis nicht vor Beginn der Zuordnung), die der Pflegeplan der betreuten Person verlangt`) — message: „Diese Person hat keine gültige Qualifikation für die Betreuung.“\n- no_overlap (from=`zuordnungen.gueltig_ab`, to=`zuordnungen.gueltig_bis`, resource=`zuordnungen.betreute_person`, status=`zuordnungen.art`, free=`vertretung`) — message: „In diesem Zeitraum gibt es für die betreute Person schon eine Hauptbetreuung.“\n\n## Narrow these picks (the plan has no filter for them — J-3)\n- `betreute_person` picks `betreute_personen`, but it belongs to personen, which this flow picks too: pass `where: { betreute_person: r => … }` to the hook so the step offers only the records that belong here (the open ones, the ones of the picked parent) — never every record of every state\n\n## Success page\n- shows: `zuordnungen.art`, `zuordnungen.gueltig_ab`\n\n## Never write these — another flow or a tool owns them\n- `besuche.betreute_person` (owner: intent `besuch-durchfuehren`)\n- `besuche.betreuungsperson` (owner: intent `besuch-durchfuehren`)\n- `besuche.beginn` (owner: intent `besuch-durchfuehren`)\n- `besuche.auswahlart` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.besuch` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.massnahme` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.status` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.grund` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.zeitpunkt` (owner: intent `besuch-durchfuehren`)\n- `besuche.ende` (owner: intent `besuch-durchfuehren`)\n- `dokumentationen.besuch` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.art` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.text` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.eingabeart` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.diktat_geprueft` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.bezug_dokumentation` (owner: intent `dokumentation-ergaenzen`)\n- `aufgaben.status` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.titel` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.beschreibung` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.zustaendig` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_bei` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_am` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.betreute_person` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.aufgabenart` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.textstelle` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.dokumentation` (owner: tool `dokumentation-analysieren`)\n- `dokumentationen.analyse_status` (owner: tool `dokumentation-analysieren`)\n- `betreute_personen.letzter_besuch` (owner: tool `letzten-besuch-setzen`)\n- `protokoll.ereignisart` (owner: tool `protokoll-besuch`)\n- `protokoll.person` (owner: tool `protokoll-besuch`)\n- `protokoll.betreute_person` (owner: tool `protokoll-besuch`)\n- `protokoll.beschreibung` (owner: tool `protokoll-besuch`)\n"
+    },
+    {
+      "slug": "aufgabe-bearbeiten",
+      "label": {
+        "de": "Aufgabe zuordnen oder erledigen",
+        "en": "Assign or complete task"
+      },
+      "description": "Aktivierte Aufgaben werden jemand anderem zugeordnet, auf wartet auf Arzt gesetzt oder als erledigt markiert.",
+      "priority": "nice",
+      "writes": [
+        {
+          "entity": "aufgaben",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "user",
+            "zustaendig": "picked"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `aufgabe-bearbeiten` — Aufgabe zuordnen oder erledigen\nAktivierte Aufgaben werden jemand anderem zugeordnet, auf wartet auf Arzt gesetzt oder als erledigt markiert.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAufgabeBearbeitenFlow } from '@/lib/journey/flows/AufgabeBearbeiten';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: zustaendig), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `aufgaben`: `{...flow.picks.aufgaben.select} {...flow.pick('aufgaben')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Aktivierte Aufgabe wählen\n2. Zuständige Person ändern oder Status setzen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `aufgaben`:\n    - `status`: the user enters it (bind it through the layer: form.field/…)\n    - `zustaendig`: from the record the user picks in this flow\n\n## Reads\n- `aufgaben` columns titel, betreute_person, status, zustaendig, faellig_bei\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Zuordnen“ sets status=zugeordnet; „Wartet auf Arzt“ sets status=wartet_auf_arzt; „Erledigt“ sets status=erledigt\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Status zurücksetzen“ sets status=aktiviert\n- shows: `aufgaben.status`\n\n## Never write these — another flow or a tool owns them\n- `besuche.betreute_person` (owner: intent `besuch-durchfuehren`)\n- `besuche.betreuungsperson` (owner: intent `besuch-durchfuehren`)\n- `besuche.beginn` (owner: intent `besuch-durchfuehren`)\n- `besuche.auswahlart` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.besuch` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.massnahme` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.status` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.grund` (owner: intent `besuch-durchfuehren`)\n- `durchfuehrung_der_massnahmen.zeitpunkt` (owner: intent `besuch-durchfuehren`)\n- `besuche.ende` (owner: intent `besuch-durchfuehren`)\n- `dokumentationen.besuch` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.art` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.text` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.eingabeart` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.diktat_geprueft` (owner: intent `dokumentation-erfassen`)\n- `dokumentationen.bezug_dokumentation` (owner: intent `dokumentation-ergaenzen`)\n- `aufgaben.titel` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.beschreibung` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_bei` (owner: intent `vorschlaege-pruefen`)\n- `aufgaben.faellig_am` (owner: intent `vorschlaege-pruefen`)\n- `zuordnungen.betreute_person` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.betreuungsperson` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.art` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_ab` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.gueltig_bis` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.beauftragt_von` (owner: intent `betreuung-zuordnen`)\n- `zuordnungen.hinweis` (owner: intent `betreuung-zuordnen`)\n- `aufgaben.betreute_person` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.aufgabenart` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.textstelle` (owner: tool `dokumentation-analysieren`)\n- `aufgaben.dokumentation` (owner: tool `dokumentation-analysieren`)\n- `dokumentationen.analyse_status` (owner: tool `dokumentation-analysieren`)\n- `betreute_personen.letzter_besuch` (owner: tool `letzten-besuch-setzen`)\n- `protokoll.ereignisart` (owner: tool `protokoll-besuch`)\n- `protokoll.person` (owner: tool `protokoll-besuch`)\n- `protokoll.betreute_person` (owner: tool `protokoll-besuch`)\n- `protokoll.beschreibung` (owner: tool `protokoll-besuch`)\n"
+    }
+  ],
+  "public_pages": [],
+  "tools": [
+    {
+      "id": "dokumentation-analysieren",
+      "purpose": "Läuft nach dem Anlegen einer Dokumentation: eine KI liest den Text und legt Aufgabenvorschläge mit Textstelle als Beleg an. Setzt den Analysestatus vorher auf ausstehend und danach auf abgeschlossen oder fehlgeschlagen. Die KI ändert nie Medikation, Diagnosen oder Stammdaten. Ein Run bearbeitet genau eine Dokumentation."
+    },
+    {
+      "id": "analyse-wiederholen",
+      "purpose": "Läuft täglich und stößt die Analyse für Dokumentationen mit Status fehlgeschlagen erneut an (setzt sie auf ausstehend), damit die Analyse nach einem KI-Ausfall folgt. Ein kleiner Batch je Lauf."
+    },
+    {
+      "id": "letzten-besuch-setzen",
+      "purpose": "Nach dem Anlegen eines Besuchs wird der letzte Besuch der betreuten Person auf den Beginn des Besuchs gesetzt (Systemuhr)."
+    },
+    {
+      "id": "protokoll-besuch",
+      "purpose": "Schreibt bei jedem neuen Besuch einen Protokolleintrag mit Systemzeitstempel; Zeitstempel kommen nie vom Nutzer."
+    },
+    {
+      "id": "protokoll-dokumentation",
+      "purpose": "Schreibt bei jeder neuen Dokumentation oder Ergänzung einen Protokolleintrag mit Systemzeitstempel."
+    },
+    {
+      "id": "protokoll-aufgabe",
+      "purpose": "Schreibt bei jeder Änderung einer Aufgabe (vorgeschlagen, aktiviert, zugeordnet, erledigt, verworfen) einen Protokolleintrag. Der Update-Trigger feuert bei jeder Bearbeitung; das Werkzeug trägt den aktuellen Status ein."
+    },
+    {
+      "id": "protokoll-aufgabe-vorgeschlagen",
+      "purpose": "Schreibt bei jeder neu angelegten Aufgabe (KI-Vorschlag) einen Protokolleintrag."
+    },
+    {
+      "id": "qualifikation-ablauf-mail",
+      "purpose": "Sendet täglich eine Sammelmail an den Schlüsselinhaber über Qualifikationen, die in den nächsten 30 Tagen ablaufen. Schreibt keine Datensätze."
+    },
+    {
+      "id": "aufgaben-erinnerung-mail",
+      "purpose": "Sendet täglich eine Sammelmail an den Schlüsselinhaber über Aufgaben, die auf den Arzt warten oder deren Fälligkeitsdatum erreicht ist. Schreibt keine Datensätze."
+    },
+    {
+      "id": "protokoll-ansicht",
+      "purpose": "Läuft bei jeder Aktualisierung von betreute_personen: prüft, ob das Feld letzter_besuch sich geändert hat – das passiert jedes Mal, wenn eine Betreuungsperson eine betreute Person aufruft und der Besuch beginnt. Ergänzend wird ein separates Ansichts-Protokolleintrag angelegt, wenn die betreute Person geöffnet wurde (Update-Trigger feuert bei jedem Öffnen, das eine Feldänderung auslöst). Hier: Protokolleintrag mit Ereignisart „ansicht\" anlegen, Person und betreute Person aus dem Datensatz, Zeitstempel vom Server."
+    }
+  ],
+  "covered_by_platform": [
+    {
+      "wish": "Betreute Personen mit Suchfeld in der eigenen Liste",
+      "feature": "search_filter"
+    },
+    {
+      "wish": "Stammdaten pflegen",
+      "feature": "record_form"
+    },
+    {
+      "wish": "Dateien und Fotos an Dokumentation anhängen",
+      "feature": "record_attachments"
+    },
+    {
+      "wish": "Wer hat wann was geändert",
+      "feature": "record_history"
+    },
+    {
+      "wish": "Zugriff je Rolle (Betreuungsperson, Pflegedienstleitung, Verwaltung)",
+      "feature": "user_roles"
+    },
+    {
+      "wish": "Das Protokoll kann niemand ändern",
+      "feature": "record_history"
+    }
+  ],
+  "ownership": {
+    "besuche": {
+      "betreute_person": "intent:besuch-durchfuehren",
+      "betreuungsperson": "intent:besuch-durchfuehren",
+      "beginn": "intent:besuch-durchfuehren",
+      "auswahlart": "intent:besuch-durchfuehren",
+      "ende": "intent:besuch-durchfuehren"
+    },
+    "durchfuehrung_der_massnahmen": {
+      "besuch": "intent:besuch-durchfuehren",
+      "massnahme": "intent:besuch-durchfuehren",
+      "status": "intent:besuch-durchfuehren",
+      "grund": "intent:besuch-durchfuehren",
+      "zeitpunkt": "intent:besuch-durchfuehren"
+    },
+    "dokumentationen": {
+      "besuch": "intent:dokumentation-ergaenzen",
+      "art": "intent:dokumentation-ergaenzen",
+      "text": "intent:dokumentation-ergaenzen",
+      "eingabeart": "intent:dokumentation-ergaenzen",
+      "diktat_geprueft": "intent:dokumentation-ergaenzen",
+      "bezug_dokumentation": "intent:dokumentation-ergaenzen",
+      "analyse_status": "tool:analyse-wiederholen"
+    },
+    "aufgaben": {
+      "status": "tool:dokumentation-analysieren",
+      "titel": "tool:dokumentation-analysieren",
+      "beschreibung": "tool:dokumentation-analysieren",
+      "zustaendig": "intent:aufgabe-bearbeiten",
+      "faellig_bei": "intent:vorschlaege-pruefen",
+      "faellig_am": "intent:vorschlaege-pruefen",
+      "betreute_person": "tool:dokumentation-analysieren",
+      "aufgabenart": "tool:dokumentation-analysieren",
+      "textstelle": "tool:dokumentation-analysieren",
+      "dokumentation": "tool:dokumentation-analysieren"
+    },
+    "zuordnungen": {
+      "betreute_person": "intent:betreuung-zuordnen",
+      "betreuungsperson": "intent:betreuung-zuordnen",
+      "art": "intent:betreuung-zuordnen",
+      "gueltig_ab": "intent:betreuung-zuordnen",
+      "gueltig_bis": "intent:betreuung-zuordnen",
+      "beauftragt_von": "intent:betreuung-zuordnen",
+      "hinweis": "intent:betreuung-zuordnen"
+    },
+    "betreute_personen": {
+      "letzter_besuch": "tool:letzten-besuch-setzen"
+    },
+    "protokoll": {
+      "ereignisart": "tool:protokoll-ansicht",
+      "person": "tool:protokoll-ansicht",
+      "betreute_person": "tool:protokoll-ansicht",
+      "beschreibung": "tool:protokoll-ansicht"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Meine betreuten Personen mit Vorname, Nachname und letztem Besuch, nur die aktuell zuständigen",
+      "Aufgaben für heute und beim nächsten Besuch fällige Aufgaben",
+      "Vorgeschlagene Aufgaben zur Prüfung",
+      "Aufgaben, die auf den Arzt warten",
+      "Bald ablaufende Qualifikationen",
+      "Betreute Personen ohne gültige Hauptbetreuung"
+    ],
+    "hints": [
+      "Mobil zuerst: großer Button Betreute Personen",
+      "Oben bei der Person immer Allergien, Hinweise und Ansprechperson mit Anrufbutton",
+      "Reiter für bisher Erledigtes",
+      "Protokoll ist nur lesbar"
+    ],
+    "views": [],
+    "writes": [],
+    "wishes": []
+  }
+}
