@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "flows": [
+    {
+      "path": "/intents/besuch-durchfuehren",
+      "label": "Besuch durchführen",
+      "description": "Betreute Person wählen, Besuch beginnen und Maßnahmen abhaken",
+      "file": "src/pages/intents/BesuchDurchfuehrenPage.tsx",
+      "summary": "/**\n * Besuch durchführen — 6-Schritt-Wizard.\n * Steps: 1) Betreuungsperson wählen → 2) Betreute Person wählen → 3) Besuch beginnen →\n * 4) Allergien, Hinweise & Ansprechperson ansehen → 5) Maßnahmen abhaken (erledigt / nicht durchgeführt + Grund) → 6) Prüfen & beenden.\n * Reads: personen, betreute_personen, pflegeplan. Writes: besuche (create + Ende), durchfuehrung_der_massnahmen (je Maßnahme ein Eintrag).\n * Composes: IntentWizardShell, EntitySelectStep, Bound, Field, ListEntries, StepNav, SummaryStep, SuccessStep.\n */",
+      "components": [
+        "Bound",
+        "EntitySelectStep",
+        "Field",
+        "IntentWizardShell",
+        "ListEntries",
+        "StepNav",
+        "SuccessStep",
+        "SummaryStep",
+        "WizardStep"
+      ],
+      "writes": []
+    },
+    {
+      "path": "/intents/dokumentation-erfassen",
+      "label": "Dokumentation erfassen",
+      "description": "Dokumentation diktieren oder tippen, prüfen und unveränderlich speichern",
+      "file": "src/pages/intents/DokumentationErfassenPage.tsx",
+      "summary": "/**\n * Dokumentation erfassen — 4-Schritt-Wizard.\n * Steps: 1) Besuch wählen → 2) Text diktieren oder tippen → 3) Diktat prüfen und freigeben → 4) Prüfen & speichern.\n * Reads: besuche (Person, Beginn, Ende). Writes: dokumentationen (art = erstfassung, vom Hook gesetzt).\n * Composes: IntentWizardShell, EntitySelectStep, Bound, StepNav, SummaryStep, SuccessStep.\n * Hinweis: Das Datenmodell kennt kein Datei-Feld an Dokumentationen — Anhänge werden hier nicht geschrieben.\n */",
+      "components": [
+        "Bound",
+        "EntitySelectStep",
+        "IntentWizardShell",
+        "StepNav",
+        "SuccessStep",
+        "SummaryStep",
+        "WizardStep"
+      ],
+      "writes": []
+    },
+    {
+      "path": "/intents/dokumentation-ergaenzen",
+      "label": "Dokumentation ergänzen",
+      "description": "Gespeicherte Dokumentation nur durch eine Ergänzung korrigieren",
+      "file": "src/pages/intents/DokumentationErgaenzenPage.tsx",
+      "summary": "/**\n * Dokumentation ergänzen — 3-Schritt-Wizard.\n * Steps: 1) Gespeicherte Dokumentation wählen → 2) Ergänzenden Text diktieren oder tippen → 3) Prüfen & speichern.\n * Reads: dokumentationen (Auswahl). Writes: dokumentationen (art = ergaenzung, bezug_dokumentation = Auswahl).\n * Composes: IntentWizardShell, EntitySelectStep, Bound, StepNav, SummaryStep, SuccessStep.\n */",
+      "components": [
+        "Bound",
+        "EntitySelectStep",
+        "IntentWizardShell",
+        "StepNav",
+        "SuccessStep",
+        "SummaryStep",
+        "WizardStep"
+      ],
+      "writes": []
+    },
+    {
+      "path": "/intents/vorschlaege-pruefen",
+      "label": "KI-Vorschläge prüfen",
+      "description": "KI-Vorschläge mit Textstelle aktivieren, ändern oder verwerfen",
+      "file": "src/pages/intents/VorschlaegePruefenPage.tsx",
+      "summary": "/**\n * KI-Vorschläge prüfen — 4-Schritt-Wizard.\n * Steps: 1) Vorschlag wählen → 2) Textstelle prüfen & Aufgabe anpassen → 3) Zuordnen / wartet auf Arzt → 4) Aktivieren oder Verwerfen.\n * Reads: aufgaben (Status „vorgeschlagen“), personen. Writes: aufgaben (update, über useVorschlaegePruefenFlow).\n * Composes: IntentWizardShell, EntitySelectStep, Bound, ChoiceGroup, StepNav, SummaryStep, SuccessStep.\n */",
+      "components": [
+        "Bound",
+        "EntitySelectStep",
+        "IntentWizardShell",
+        "StepNav",
+        "SuccessStep",
+        "SummaryStep",
+        "WizardStep"
+      ],
+      "writes": []
+    },
+    {
+      "path": "/intents/betreuung-zuordnen",
+      "label": "Betreuung zuordnen",
+      "description": "Hauptbetreuung oder Vertretung mit gültiger Qualifikation zuordnen",
+      "file": "src/pages/intents/BetreuungZuordnenPage.tsx",
+      "summary": "/**\n * Betreuung zuordnen — 3-Schritt-Wizard mit Prüfen-Schritt.\n * Steps: 1) Betreute Person wählen → 2) Betreuungsperson wählen → 3) Art, Gültigkeit, Auftraggeber und Hinweis → 4) Prüfen & anlegen.\n * Reads: betreute_personen, personen, qualifikationen. Writes: zuordnungen (via useBetreuungZuordnenFlow).\n * Composes: IntentWizardShell, EntitySelectStep, Bound, Field, StepNav, SummaryStep, SuccessStep.\n */",
+      "components": [
+        "Bound",
+        "EntitySelectStep",
+        "Field",
+        "IntentWizardShell",
+        "StepNav",
+        "SuccessStep",
+        "SummaryStep",
+        "WizardStep"
+      ],
+      "writes": []
+    },
+    {
+      "path": "/intents/aufgabe-bearbeiten",
+      "label": "Aufgabe zuordnen oder erledigen",
+      "description": "Aktivierte Aufgabe zuordnen, auf wartet auf Arzt setzen oder erledigen",
+      "file": "src/pages/intents/AufgabeBearbeitenPage.tsx",
+      "summary": "/**\n * Aufgabe bearbeiten — 3-Schritt-Wizard.\n * Steps: 1) Aktivierte Aufgabe wählen → 2) Zuständige Person ändern oder Status setzen → 3) Prüfen & abschließen.\n * Reads: aufgaben, personen. Writes: aufgaben (update, via useAufgabeBearbeitenFlow).\n * Composes: IntentWizardShell, EntitySelectStep, Bound, StepNav, SummaryStep, SuccessStep.\n */",
+      "components": [
+        "Bound",
+        "EntitySelectStep",
+        "IntentWizardShell",
+        "StepNav",
+        "SuccessStep",
+        "SummaryStep",
+        "WizardStep"
+      ],
+      "writes": []
+    }
+  ],
+  "unregistered_pages": []
+}

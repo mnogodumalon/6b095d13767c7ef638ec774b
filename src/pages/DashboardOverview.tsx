@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { IconAlertTriangle, IconPhone, IconSearch, IconStethoscope, IconUsers, IconCertificate, IconSparkles, IconChevronRight } from '@tabler/icons-react';
+import { IconAlertTriangle, IconPhone, IconSearch, IconStethoscope, IconUsers, IconCertificate, IconSparkles, IconChevronRight, IconMapPin } from '@tabler/icons-react';
 import type { DashboardData } from '@/hooks/useDashboardData';
 import { useEntityCrud } from '@/components/EntityCrud';
 import { flowActionFor, countOf } from '@/config/plan';
@@ -15,6 +15,7 @@ import { StatStrip, StatStripItem } from '@/components/StatCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Focus = 'vorgeschlagen' | 'arzt' | 'quali';
@@ -23,13 +24,26 @@ const day = (s?: string) => (s ? s.slice(0, 10) : '');
 const goFlow = (slug: string, id?: string) => {
   window.location.hash = `/intents/${slug}${id ? `?record=${encodeURIComponent(id)}` : ''}`;
 };
+const goVisit = (personId: string, viaLocation = false) => {
+  const q = new URLSearchParams({ betreute_person: personId });
+  if (viaLocation) q.set('auswahlart', 'standort');
+  window.location.hash = `/intents/besuch-durchfuehren?${q.toString()}`;
+};
+
+const NEARBY_RADIUS_M = 1000;
+const distanceM = (a: { lat: number; long: number }, b: { lat: number; long: number }) => {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.long - a.long) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+};
+const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 
 export default function DashboardOverview({ data }: { data: DashboardData }) {
   const { personen, qualifikationen, betreutePersonen, zuordnungen, aufgaben, personenMap } = data;
   const crud = useEntityCrud(data, {
     footer: (top) => {
       if (top.type === 'betreutePersonen') {
-        return { label: tx('Besuch starten'), onClick: () => goFlow('besuch-durchfuehren', top.record.record_id) };
+        return { label: tx('Besuch starten'), onClick: () => goVisit(top.record.record_id) };
       }
       if (top.type === 'aufgaben') {
         const k = lookupKey(top.record.fields.status);
@@ -54,6 +68,31 @@ export default function DashboardOverview({ data }: { data: DashboardData }) {
   const [search, setSearch] = useState('');
   const [focus, setFocus] = useState<Focus>('vorgeschlagen');
   const [done, setDone] = useState(false);
+  const [nearbyOpen, setNearbyOpen] = useState(false);
+  const [locState, setLocState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
+  const [locError, setLocError] = useState('');
+  const [here, setHere] = useState<{ lat: number; long: number } | null>(null);
+
+  const locate = () => {
+    setNearbyOpen(true);
+    setLocState('loading');
+    if (!navigator.geolocation) {
+      setLocError(tx('Dieses Gerät unterstützt keine Standortbestimmung.'));
+      setLocState('error');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setHere({ lat: pos.coords.latitude, long: pos.coords.longitude });
+        setLocState('ok');
+      },
+      err => {
+        setLocError(err.code === err.PERMISSION_DENIED ? tx('Der Zugriff auf den Standort wurde nicht erlaubt.') : tx('Der Standort konnte nicht bestimmt werden.'));
+        setLocState('error');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+    );
+  };
 
   const staff = useMemo(
     () => personen.filter(p => lookupKey(p.fields.systemrolle) === 'betreuungsperson' && p.fields.aktiv !== false),
@@ -97,6 +136,19 @@ export default function DashboardOverview({ data }: { data: DashboardData }) {
       : mine;
     return [...list].sort((a, b) => (a.fields.nachname ?? '').localeCompare(b.fields.nachname ?? ''));
   }, [mine, search]);
+
+  const nearby = useMemo(() => {
+    if (!here) return [];
+    return enrichedBetreute
+      .filter(b => !b.fields.betreuung_bis || day(b.fields.betreuung_bis) >= today)
+      .flatMap(b => {
+        const geo = b.fields.standort;
+        if (!geo) return [];
+        const d = distanceM(here, geo);
+        return d <= NEARBY_RADIUS_M ? [{ b, d }] : [];
+      })
+      .sort((x, y) => x.d - y.d);
+  }, [here, enrichedBetreute, today]);
 
   const nameOf = (id?: string) => {
     const b = id ? betreutePersonen.find(x => x.record_id === id) : undefined;
@@ -243,7 +295,7 @@ export default function DashboardOverview({ data }: { data: DashboardData }) {
                 <a href={`tel:${tel}`}><IconPhone size={16} /></a>
               </Button>
             ) : null}
-            <Button size="sm" className="shrink-0" onClick={() => goFlow('besuch-durchfuehren', b.record_id)}>
+            <Button size="sm" className="shrink-0" onClick={() => goVisit(b.record_id)}>
               {tx('Besuch')}
             </Button>
           </li>
@@ -259,11 +311,56 @@ export default function DashboardOverview({ data }: { data: DashboardData }) {
           <h1 className="text-2xl font-semibold">{gruss(clock)}</h1>
           <p className="text-sm text-muted-foreground">{context}</p>
         </div>
-        <Button size="lg" className="h-16 w-full justify-between text-lg sm:w-auto sm:min-w-80" onClick={() => goFlow('besuch-durchfuehren')}>
-          <span className="flex items-center gap-3"><IconUsers size={24} />{appLabel('betreute_personen')}</span>
-          <IconChevronRight size={20} />
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button size="lg" className="h-16 w-full justify-between text-lg sm:w-auto sm:min-w-80" onClick={() => goFlow('besuch-durchfuehren')}>
+            <span className="flex items-center gap-3"><IconUsers size={24} />{appLabel('betreute_personen')}</span>
+            <IconChevronRight size={20} />
+          </Button>
+          <Button size="lg" variant="outline" className="h-16 w-full justify-between text-lg sm:w-auto sm:min-w-56" onClick={locate}>
+            <span className="flex items-center gap-3"><IconMapPin size={24} />{tx('Standort')}</span>
+            <IconChevronRight size={20} />
+          </Button>
+        </div>
       </div>
+
+      <Dialog open={nearbyOpen} onOpenChange={setNearbyOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{tx('In deiner Nähe')}</DialogTitle>
+            <DialogDescription>{tx('Betreute Personen im Umkreis von 1 km')}</DialogDescription>
+          </DialogHeader>
+          {locState === 'loading' ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{tx('Standort wird bestimmt …')}</p>
+          ) : locState === 'error' ? (
+            <div className="space-y-3 py-4 text-center text-sm">
+              <p className="text-destructive">{locError}</p>
+              <Button variant="outline" onClick={locate}>{tx('Erneut versuchen')}</Button>
+            </div>
+          ) : nearby.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{tx('Niemand im Umkreis von 1 km gefunden.')}</p>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {nearby.map(({ b, d }) => (
+                <li key={b.record_id}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted/50"
+                    onClick={() => { setNearbyOpen(false); goVisit(b.record_id, true); }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{b.fields.vorname} {b.fields.nachname}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {fmtDist(d)}{[b.fields.strasse && `${b.fields.strasse} ${b.fields.hausnummer ?? ''}`.trim(), b.fields.ort].filter(Boolean).length ? ` · ${[b.fields.strasse && `${b.fields.strasse} ${b.fields.hausnummer ?? ''}`.trim(), b.fields.ort].filter(Boolean).join(', ')}` : ''}
+                      </div>
+                    </div>
+                    <IconChevronRight size={16} className="shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <DashboardGrid
         variant="split"
